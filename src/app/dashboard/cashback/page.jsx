@@ -20,7 +20,7 @@ export default function CashbackPage() {
             <span className="text-[11px] text-gray-500 font-medium uppercase tracking-wider block">
               {s.label}
             </span>
-            <span className="text-lg font-extrabold text-emerald-dark mt-1 block">
+            <span className="text-lg font-bold text-emerald-dark mt-1 block">
               {s.value}
             </span>
           </div>
@@ -42,7 +42,7 @@ export default function CashbackPage() {
                 <p className="text-[11px] text-gray-400 mt-0.5">{c.date}</p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <span className="text-sm font-extrabold text-emerald-dark">
+                <span className="text-sm font-bold text-emerald-dark">
                   {c.amount}
                 </span>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-emerald-dark/10 text-emerald-dark border-emerald-dark/25">

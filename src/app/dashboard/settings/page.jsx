@@ -3,24 +3,56 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Lock, LogOut } from "lucide-react";
-import { PROFIL_JEMAHAH } from "@/data/dashboard";
-import { signOut } from "@/lib/session";
+import {
+  signOut,
+  updatePassword,
+  updateProfile,
+  useSession,
+} from "@/lib/session";
 
 export default function SettingsPage() {
   const router = useRouter();
-  const [nama, setNama] = useState(PROFIL_JEMAHAH.nama);
-  const [telepon, setTelepon] = useState(PROFIL_JEMAHAH.telepon);
+  const { user } = useSession();
+  const [nama, setNama] = useState(user?.name ?? "");
+  const [telepon, setTelepon] = useState(user?.phone ?? "");
+  const [foto, setFoto] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaved(true);
+    setBusy(true);
+    setError("");
+    const result = await updateProfile({ name: nama, phone: telepon });
+    setBusy(false);
+    if (result.error) return setError(result.error);
+    setSaved("Profil tersimpan ke database.");
   };
 
-  const handleLogout = () => {
-    signOut();
+  const handlePassword = async () => {
+    setError("");
+    if (password.length < 6) {
+      setError("Kata sandi minimal 6 karakter.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Konfirmasi kata sandi tidak cocok.");
+      return;
+    }
+    setBusy(true);
+    const result = await updatePassword(password);
+    setBusy(false);
+    if (result.error) return setError(result.error);
+    setPassword("");
+    setConfirmPassword("");
+    setSaved("Kata sandi diperbarui.");
+  };
+
+  const handleLogout = async () => {
+    await signOut();
     router.push("/");
   };
 
@@ -47,10 +79,21 @@ export default function SettingsPage() {
             </div>
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-dark border border-emerald-dark/30 hover:border-emerald-dark hover:bg-emerald-dark/5 rounded-lg px-3 py-2 cursor-pointer transition-colors">
               <Camera className="w-4 h-4" />
-              <span>Unggah foto</span>
-              <input type="file" accept="image/*" className="hidden" />
+              <span>{foto ? foto.slice(0, 18) : "Unggah foto"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => setFoto(e.target.files?.[0]?.name ?? "")}
+              />
             </label>
           </div>
+          {foto && (
+            <p className="text-[11px] text-gray-400">
+              Foto hanya terbaca di perangkat ini — unggahan ke storage belum
+              dipasang.
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -71,7 +114,7 @@ export default function SettingsPage() {
           </label>
           <input
             type="email"
-            value={PROFIL_JEMAHAH.email}
+            value={user?.email ?? ""}
             disabled
             className="w-full px-4 py-2.5 bg-ivory border border-black/5 rounded-xl text-sm text-gray-500 cursor-not-allowed"
           />
@@ -88,21 +131,29 @@ export default function SettingsPage() {
             type="tel"
             value={telepon}
             onChange={(e) => setTelepon(e.target.value)}
-            className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-800 focus:outline-none focus:border-emerald-dark transition-colors"
+            placeholder="08xxxxxxxxxx"
+            className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-emerald-dark transition-colors"
           />
         </div>
 
-        {saved && (
+        {saved && !error && (
           <p className="text-xs text-emerald-dark bg-emerald-dark/5 border border-emerald-dark/20 rounded-lg px-3 py-2">
-            Perubahan profil tersimpan (demo).
+            {saved}
+          </p>
+        )}
+
+        {error && (
+          <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+            {error}
           </p>
         )}
 
         <button
           type="submit"
-          className="w-full bg-emerald-dark hover:bg-emerald-deep text-white font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
+          disabled={busy}
+          className="w-full bg-emerald-dark hover:bg-emerald-deep text-white font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
         >
-          Simpan Perubahan
+          {busy ? "Menyimpan..." : "Simpan Perubahan"}
         </button>
       </form>
 
@@ -141,7 +192,9 @@ export default function SettingsPage() {
 
         <button
           type="button"
-          className="w-full bg-emerald-dark hover:bg-emerald-deep text-white font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
+          onClick={handlePassword}
+          disabled={busy}
+          className="w-full bg-emerald-dark hover:bg-emerald-deep text-white font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
         >
           Perbarui Kata Sandi
         </button>

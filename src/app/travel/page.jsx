@@ -43,7 +43,7 @@ export default function TravelPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-emerald-deep/70 via-emerald-deep/60 to-emerald-deep/90" />
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center w-full">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-8">
+          <h1 className="text-3xl leading-[1.1] sm:text-4xl md:text-5xl font-bold text-white tracking-tight mb-8">
             Travel Partner <span className="text-gold">UmrahQu</span>
           </h1>
 

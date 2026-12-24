@@ -31,7 +31,7 @@ export default function ComingSoon({ title, subtitle, icon: Icon, backHref = "/"
               </div>
             )}
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               {title}
             </h1>
             <p className="text-sm text-emerald-100/75 max-w-lg mx-auto leading-relaxed">

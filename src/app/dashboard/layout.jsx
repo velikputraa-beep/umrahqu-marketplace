@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { UNREAD_NOTIFICATIONS } from "@/data/dashboard";
 import { useSession } from "@/lib/session";
+import { usePendingOrders } from "@/lib/bookings";
 
 const MENU = [
   { label: "Ringkasan", href: "/dashboard", icon: LayoutDashboard },
@@ -24,8 +26,18 @@ const MENU = [
 
 export default function DashboardLayout({ children }) {
   const pathname = usePathname();
-  const { user } = useSession();
-  const unread = UNREAD_NOTIFICATIONS;
+  const router = useRouter();
+  const { user, isSignedIn, loading } = useSession();
+  const pending = usePendingOrders();
+  const unread = UNREAD_NOTIFICATIONS + pending;
+
+  useEffect(() => {
+    if (!loading && !isSignedIn) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    }
+  }, [loading, isSignedIn, pathname, router]);
+
+  if (loading || !isSignedIn) return null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -66,7 +78,9 @@ export default function DashboardLayout({ children }) {
           </nav>
 
           {user && (
-            <p className="text-[11px] text-gray-400 px-3 truncate">{user}</p>
+            <p className="text-[11px] text-gray-400 px-3 truncate">
+              {user.email}
+            </p>
           )}
         </aside>
 

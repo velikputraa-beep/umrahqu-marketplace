@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import AuthLeftPanel from "@/components/layout/AuthLeftPanel";
 import Logo from "@/components/layout/Logo";
-import { signIn } from "@/lib/session";
+import { signUp } from "@/lib/session";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -18,20 +18,36 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
       setError("Nama lengkap dan email wajib diisi.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Kata sandi minimal 6 karakter.");
       return;
     }
     if (password !== confirmPassword) {
       setError("Kata sandi dan konfirmasi kata sandi tidak cocok!");
       return;
     }
-    setError("");
-    signIn(email.trim());
-    router.push("/dashboard");
+
+    setSubmitting(true);
+    const result = await signUp({
+      name,
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (result.error) {
+      setError(result.error);
+      setSubmitting(false);
+      return;
+    }
+    // Akun sudah terbentuk di database — user diminta masuk memakai akun itu.
+    router.push(result.needsConfirm ? "/login?confirmed=0" : "/login");
   };
 
   return (
@@ -160,9 +176,10 @@ export default function RegisterPage() {
             {/* Submit Button */}
             <button
               type="submit"
-              className="w-full bg-emerald-dark hover:bg-emerald-deep text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-xs transition-colors cursor-pointer mt-2"
+              disabled={submitting}
+              className="w-full bg-emerald-dark hover:bg-emerald-deep text-white font-semibold py-3 px-4 rounded-xl text-sm shadow-xs transition-colors cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-wait"
             >
-              Daftar
+              {submitting ? "Membuat akun..." : "Daftar"}
             </button>
           </form>
 

@@ -2,17 +2,20 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { STATUS_SEMUA, BOOKINGS } from "@/data/dashboard";
+import { STATUS_SEMUA } from "@/data/dashboard";
+import { bulanIndo } from "@/data/checkout";
+import { useBookings } from "@/lib/bookings";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 
 const AKTIF_STATUS = ["Menunggu", "Diproses", "Dikonfirmasi"];
 
 export default function BookingsPage() {
+  const BOOKINGS = useBookings();
   const [status, setStatus] = useState("Semua");
 
   const filtered = useMemo(
     () => (status === "Semua" ? BOOKINGS : BOOKINGS.filter((b) => b.status === status)),
-    [status]
+    [status, BOOKINGS]
   );
 
   const grouped = useMemo(() => {
@@ -24,7 +27,7 @@ export default function BookingsPage() {
     return [...map.entries()];
   }, [filtered]);
 
-  const bulanIni = BOOKINGS.filter((b) => b.month === "November 2026").length;
+  const bulanIni = BOOKINGS.filter((b) => b.month === bulanIndo()).length;
 
   const stats = [
     { label: "Total Pemesanan", value: BOOKINGS.length },
@@ -50,7 +53,7 @@ export default function BookingsPage() {
             <span className="text-[11px] text-gray-500 font-medium uppercase tracking-wider block">
               {s.label}
             </span>
-            <span className="text-2xl font-extrabold text-emerald-dark mt-1 block">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-emerald-deep font-mono mt-1 block">
               {s.value}
             </span>
           </div>

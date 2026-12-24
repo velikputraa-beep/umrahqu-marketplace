@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { BOOKINGS } from "@/data/dashboard";
+import { useBookings } from "@/lib/bookings";
+import { useSession } from "@/lib/session";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 
 const AKTIF_STATUS = ["Menunggu", "Diproses", "Dikonfirmasi"];
 
 export default function DashboardPage() {
-  const aktif = BOOKINGS.filter((b) => AKTIF_STATUS.includes(b.status)).length;
-  const selesai = BOOKINGS.filter((b) => b.status === "Selesai").length;
+  const { user } = useSession();
+  const bookings = useBookings();
+  const aktif = bookings.filter((b) => AKTIF_STATUS.includes(b.status)).length;
+  const selesai = bookings.filter((b) => b.status === "Selesai").length;
   const tanggal = new Date().toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -26,7 +29,7 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-          Salam, Jemaah
+          Salam, {user?.name || "Jemaah"}
         </h1>
         <p className="text-xs text-gray-500 mt-1">{tanggal}</p>
       </div>
@@ -40,7 +43,7 @@ export default function DashboardPage() {
             <span className="text-[11px] text-gray-500 font-medium uppercase tracking-wider block">
               {s.label}
             </span>
-            <span className="text-2xl font-extrabold text-emerald-dark mt-1 block">
+            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-emerald-deep font-mono mt-1 block">
               {s.value}
             </span>
           </div>
@@ -60,7 +63,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="bg-ivory-card rounded-2xl border border-black/5 divide-y divide-black/5 shadow-xs">
-          {BOOKINGS.slice(0, 4).map((b) => (
+          {bookings.slice(0, 4).map((b) => (
             <div
               key={b.code}
               className="p-4 flex items-center justify-between gap-4 hover:bg-ivory transition-colors"

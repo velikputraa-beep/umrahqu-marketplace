@@ -24,7 +24,7 @@ export default function AuthLeftPanel() {
       {/* Middle: Content & Stats */}
       <div className="relative z-10 max-w-md my-auto py-12 space-y-8">
         <div>
-          <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-white mb-4 leading-tight">
+          <h2 className="text-3xl xl:text-4xl font-bold tracking-tight text-white mb-4">
             Temukan Paket Umrah <span className="text-gold">Sempurna</span>
           </h2>
           <p className="text-sm text-emerald-100/70 leading-relaxed">
@@ -36,7 +36,7 @@ export default function AuthLeftPanel() {
         {/* Stats Row */}
         <div className="flex items-center gap-8 pt-4">
           <div>
-            <span className="block text-3xl font-extrabold text-white">
+            <span className="block text-3xl font-bold text-white">
               {TRAVEL_PARTNERS.length}
             </span>
             <span className="text-xs text-emerald-200/70">
@@ -45,7 +45,7 @@ export default function AuthLeftPanel() {
           </div>
           <div className="h-10 w-[1px] bg-emerald-800/80" />
           <div>
-            <span className="block text-3xl font-extrabold text-white">
+            <span className="block text-3xl font-bold text-white">
               {PAKET_UMRAH.length}
             </span>
             <span className="text-xs text-emerald-200/70">

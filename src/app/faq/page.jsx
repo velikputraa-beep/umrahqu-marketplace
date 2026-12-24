@@ -50,7 +50,7 @@ export default function FAQPage() {
             <span>Pusat Bantuan UmrahQu</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-3">
+          <h1 className="text-3xl leading-[1.1] sm:text-4xl md:text-5xl font-bold text-white tracking-tight mb-3">
             Pertanyaan <span className="text-gold">Umum</span>
           </h1>
           <p className="text-sm text-gray-200 max-w-xl">

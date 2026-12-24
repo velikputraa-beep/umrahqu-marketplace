@@ -4,11 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { Heart, Scale, Users, BadgeCheck } from "lucide-react";
 import { toggleCompare, useCompare } from "@/lib/compare";
+import { useBookedSeats } from "@/lib/bookings";
 
 export default function ProductCard({ paket }) {
   const [isLiked, setIsLiked] = useState(false);
   const { isSelected } = useCompare();
   const compared = isSelected(paket.slug);
+  const seatsLeft = Math.max(0, paket.seats_left - useBookedSeats(paket.slug));
 
   return (
     <div className="group bg-ivory-card rounded-2xl border border-black/5 hover:border-emerald-dark/30 hover:shadow-lg transition-all duration-300 flex flex-col overflow-hidden relative">
@@ -58,7 +60,7 @@ export default function ProductCard({ paket }) {
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           <Link href={`/paket/${paket.slug}`}>
-            <h3 className="font-semibold text-ivory-ink text-sm leading-snug line-clamp-2 hover:text-emerald-dark transition-colors mb-2">
+            <h3 className="font-medium text-sm leading-snug text-emerald-deep line-clamp-2 min-h-[2.5rem] hover:text-emerald-dark transition-colors mb-2">
               {paket.title}
             </h3>
           </Link>
@@ -83,14 +85,14 @@ export default function ProductCard({ paket }) {
                 Sisa Kursi
               </span>
               <span className="font-semibold text-ivory-ink">
-                {paket.seats_left}/{paket.seats_total}
+                {seatsLeft}/{paket.seats_total}
               </span>
             </div>
             <div className="w-full bg-black/5 h-1.5 rounded-full overflow-hidden">
               <div
                 className="bg-emerald-dark h-full rounded-full transition-all duration-500"
                 style={{
-                  width: `${Math.max(10, Math.min(100, (paket.seats_left / paket.seats_total) * 100))}%`,
+                  width: `${Math.max(10, Math.min(100, (seatsLeft / paket.seats_total) * 100))}%`,
                 }}
               />
             </div>

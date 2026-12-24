@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -15,6 +15,23 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PAKET_UMRAH } from "@/data/dummy";
+import { useSession } from "@/lib/session";
+import {
+  MIN_DP,
+  METODE_TUNAI,
+  REKENING_DEMO,
+  SKEMA_CICILAN,
+  TENOR_DEFAULT,
+  hitungPembayaran,
+  parseRupiah,
+  rp,
+  rupiah,
+} from "@/data/checkout";
+import { createBooking, useBookingStore } from "@/lib/bookings";
+import PaymentPlan from "@/components/marketplace/checkout/PaymentPlan";
+import PaymentMethod from "@/components/marketplace/checkout/PaymentMethod";
+import PaymentSummary from "@/components/marketplace/checkout/PaymentSummary";
+import PaymentInstructions from "@/components/marketplace/checkout/PaymentInstructions";
 
 const STEPS = [
   { no: 1, label: "Data Jamaah", icon: User },
@@ -39,6 +56,15 @@ const emptyJamaah = () => ({
   catatan: "",
 });
 
+const initialPlan = () => ({
+  skema: SKEMA_CICILAN,
+  dpText: rupiah(MIN_DP),
+  tenor: TENOR_DEFAULT,
+  metode: "transfer",
+  rekeningId: REKENING_DEMO[0].id,
+  catatan: "",
+});
+
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug");
@@ -47,10 +73,29 @@ function CheckoutContent() {
     [slug]
   );
 
+  const { connection } = useBookingStore();
+  const { user } = useSession();
+  const prefilled = useRef(false);
   const [step, setStep] = useState(1);
   const [count, setCount] = useState(1);
   const [jamaah, setJamaah] = useState([emptyJamaah()]);
   const [openIndex, setOpenIndex] = useState(0);
+  const [plan, setPlan] = useState(initialPlan);
+  const [created, setCreated] = useState(null);
+
+  useEffect(() => {
+    if (!user || prefilled.current) return;
+    prefilled.current = true;
+    setJamaah((prev) =>
+      prev.map((j, i) =>
+        i === 0 && !j.nama.trim()
+          ? { ...j, nama: user.name, telepon: j.telepon || user.phone }
+          : j
+      )
+    );
+  }, [user]);
+
+  const patch = (next) => setPlan((prev) => ({ ...prev, ...next }));
 
   if (!paket) {
     return (
@@ -83,12 +128,73 @@ function CheckoutContent() {
 
   const allComplete = jamaah.every(isComplete);
 
-  const totalPrice = `Rp ${(paket.price_raw * count).toLocaleString("id-ID")}`;
+  const totalPrice = rp(paket.price_raw * count);
 
-  const updateJamaah = (idx, patch) =>
+  const updateJamaah = (idx, p) =>
     setJamaah((prev) =>
-      prev.map((j, i) => (i === idx ? { ...j, ...patch } : j))
+      prev.map((j, i) => (i === idx ? { ...j, ...p } : j))
     );
+
+  const total = paket.price_raw * count;
+  const cashbackTotal = paket.cashback_raw * count;
+  const dpDigit = parseRupiah(plan.dpText);
+  const calc = hitungPembayaran({
+    total,
+    cashback: cashbackTotal,
+    dp: dpDigit,
+    tenor: plan.tenor,
+    skema: plan.skema,
+  });
+
+  const dpValid = plan.skema !== SKEMA_CICILAN || dpDigit >= MIN_DP;
+  const canPay = allComplete && dpValid;
+
+  const goTo = (next) => {
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submit = () => {
+    if (!canPay) return;
+    const rekening =
+      REKENING_DEMO.find((r) => r.id === plan.rekeningId) ?? REKENING_DEMO[0];
+    const record = createBooking({
+      code: created?.code,
+      package_slug: paket.slug,
+      package_title: paket.title,
+      travel_name: paket.travel_name,
+      travel_slug: paket.travel_slug,
+      pax: count,
+      price: totalPrice,
+      detail: {
+        jamaah,
+        skema: plan.skema,
+        metode: plan.metode,
+        tenor: plan.tenor,
+        total,
+        cashback: cashbackTotal,
+        dp: calc.dp,
+        persen: calc.persen,
+        sisa: calc.sisa,
+        angsuran: calc.angsuran,
+        catatan_travel: plan.catatan,
+        rekening_id: rekening.id,
+        rekening_bank: rekening.bank,
+        rekening_number: rekening.number,
+        rekening_holder: rekening.holder,
+        departure_date: paket.departure_date,
+        departure_city: paket.departure_city,
+        airline: paket.airline,
+        hotel: paket.hotel,
+      },
+    });
+    setCreated(record);
+    goTo(3);
+  };
+
+  // Step 3 hanya boleh dibuka setelah pesanan benar-benar dibuat.
+  const stepperEnabled = (no) =>
+    no === 1 || (no === 2 && allComplete) || (no === 3 && Boolean(created));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -120,8 +226,17 @@ function CheckoutContent() {
         {STEPS.map((s) => {
           const done = step > s.no;
           const active = step === s.no;
+          const enabled = stepperEnabled(s.no);
           return (
-            <div key={s.no} className="flex items-center gap-2.5 flex-1">
+            <button
+              key={s.no}
+              type="button"
+              disabled={!enabled}
+              onClick={() => enabled && goTo(s.no)}
+              className={`flex items-center gap-2.5 flex-1 text-left ${
+                enabled ? "cursor-pointer" : "cursor-not-allowed"
+              }`}
+            >
               <span
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${
                   done
@@ -140,7 +255,7 @@ function CheckoutContent() {
               >
                 {s.label}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -308,7 +423,7 @@ function CheckoutContent() {
 
               <button
                 type="button"
-                onClick={() => allComplete && setStep(2)}
+                onClick={() => allComplete && goTo(2)}
                 disabled={!allComplete}
                 className="w-full bg-emerald-dark hover:bg-emerald-deep disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold h-12 rounded-xl text-sm transition-colors cursor-pointer"
               >
@@ -318,100 +433,107 @@ function CheckoutContent() {
           )}
 
           {step === 2 && (
-            <div className="bg-ivory-card rounded-2xl border border-black/5 p-8 space-y-4 shadow-xs text-center">
-              <CreditCard className="w-10 h-10 text-emerald-dark mx-auto" />
-              <h2 className="text-base font-bold text-gray-900">
-                Metode Pembayaran
-              </h2>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Pilih metode pembayaran: saldo dompet, transfer bank, atau
-                pembayaran lainnya. Halaman ini masih prototype — tidak ada
-                transaksi yang diproses.
-              </p>
-              <div className="flex gap-3 justify-center pt-2">
+            <>
+              <PaymentPlan
+                tagihan={calc.tagihan}
+                plan={plan}
+                patch={patch}
+                calc={calc}
+              />
+              <PaymentMethod
+                plan={plan}
+                patch={patch}
+                travelName={paket.travel_name}
+              />
+
+              <div className="flex gap-3">
                 <Button
                   variant="outline"
-                  onClick={() => setStep(1)}
-                  className="border-black/10 text-gray-600 hover:bg-ivory h-10 rounded-xl text-xs font-semibold"
+                  onClick={() => goTo(1)}
+                  className="border-black/10 text-gray-600 hover:bg-ivory h-12 rounded-xl text-xs font-semibold px-5"
                 >
                   Kembali
                 </Button>
-                <Button
-                  onClick={() => setStep(3)}
-                  className="bg-emerald-dark hover:bg-emerald-deep text-white h-10 rounded-xl text-xs font-semibold px-5"
+                <button
+                  type="button"
+                  onClick={submit}
+                  disabled={!canPay}
+                  className="flex-1 bg-emerald-dark hover:bg-emerald-deep disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold h-12 rounded-xl text-sm transition-colors cursor-pointer"
                 >
-                  Lanjut ke Instruksi
-                </Button>
+                  {plan.metode === METODE_TUNAI
+                    ? `Buat Pesanan & Bayar Tunai ${rp(calc.dp)}`
+                    : `Buat Pesanan & Transfer ${rp(calc.dp)}`}
+                </button>
               </div>
-            </div>
+            </>
           )}
 
-          {step === 3 && (
-            <div className="bg-ivory-card rounded-2xl border border-black/5 p-8 space-y-4 shadow-xs text-center">
-              <ClipboardList className="w-10 h-10 text-emerald-dark mx-auto" />
-              <h2 className="text-base font-bold text-gray-900">
-                Instruksi Pembayaran
-              </h2>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                Nomor virtual account dan tata cara konfirmasi pembayaran akan
-                ditampilkan di sini setelah pesanan dibuat.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => setStep(1)}
-                className="border-black/10 text-gray-600 hover:bg-ivory h-10 rounded-xl text-xs font-semibold"
-              >
-                Kembali ke Data Jamaah
-              </Button>
-            </div>
+          {step === 3 && created && (
+            <PaymentInstructions
+              booking={created}
+              calc={calc}
+              plan={plan}
+              connection={connection}
+            />
           )}
         </div>
 
         {/* Right: Summary */}
         <div className="lg:col-span-4">
-          <div className="sticky top-24 bg-ivory-card rounded-2xl border border-black/5 p-6 space-y-4 shadow-sm">
-            <h2 className="text-sm font-bold text-gray-900">
-              Ringkasan Pesanan
-            </h2>
+          {step === 1 ? (
+            <div className="sticky top-24 bg-ivory-card rounded-2xl border border-black/5 p-6 space-y-4 shadow-sm">
+              <h2 className="text-sm font-bold text-gray-900">
+                Ringkasan Pesanan
+              </h2>
 
-            <Link
-              href={`/travel/${paket.travel_slug}`}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-dark hover:underline"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {paket.travel_name}
-            </Link>
+              <Link
+                href={`/travel/${paket.travel_slug}`}
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-dark hover:underline"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {paket.travel_name}
+              </Link>
 
-            <p className="text-xs font-bold text-gray-800 leading-snug">
-              {paket.title}
-            </p>
+              <p className="text-xs font-bold text-gray-800 leading-snug">
+                {paket.title}
+              </p>
 
-            <div className="space-y-2 text-xs border-t border-black/5 pt-4">
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Harga</span>
-                <span className="font-semibold text-gray-800">{paket.price}</span>
+              <div className="space-y-2 text-xs border-t border-black/5 pt-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Harga</span>
+                  <span className="font-semibold text-gray-800">
+                    {paket.price}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Jml. Jamaah</span>
+                  <span className="font-semibold text-gray-800">x{count}</span>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-500">Jml. Jamaah</span>
-                <span className="font-semibold text-gray-800">x{count}</span>
+
+              <div className="flex items-baseline justify-between border-t border-black/5 pt-4">
+                <span className="text-xs font-semibold text-gray-700">
+                  Total Pembayaran
+                </span>
+                <span className="text-lg font-bold text-emerald-dark">
+                  {totalPrice}
+                </span>
               </div>
-            </div>
 
-            <div className="flex items-baseline justify-between border-t border-black/5 pt-4">
-              <span className="text-xs font-semibold text-gray-700">
-                Total Pembayaran
-              </span>
-              <span className="text-lg font-extrabold text-emerald-dark">
-                {totalPrice}
-              </span>
+              <p className="text-[11px] text-gray-400 leading-relaxed">
+                {allComplete
+                  ? "Data jamaah lengkap. Silakan lanjutkan ke pembayaran."
+                  : "Lengkapi nama, no. telepon, dan jenis kelamin seluruh jamaah untuk melanjutkan."}
+              </p>
             </div>
-
-            <p className="text-[11px] text-gray-400 leading-relaxed">
-              {allComplete
-                ? "Data jamaah lengkap. Silakan lanjutkan ke pembayaran."
-                : "Lengkapi nama, no. telepon, dan jenis kelamin seluruh jamaah untuk melanjutkan."}
-            </p>
-          </div>
+          ) : (
+            <PaymentSummary
+              paket={paket}
+              count={count}
+              calc={calc}
+              plan={plan}
+            />
+          )}
         </div>
       </div>
     </div>

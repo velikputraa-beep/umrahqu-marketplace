@@ -9,6 +9,7 @@ import Logo from "./Logo";
 import { Button } from "@/components/ui/button";
 import { useSession, signOut } from "@/lib/session";
 import { UNREAD_NOTIFICATIONS } from "@/data/dashboard";
+import { usePendingOrders } from "@/lib/bookings";
 
 const NAV_LINKS = [
   { name: "Paket", href: "/paket" },
@@ -24,6 +25,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isSignedIn } = useSession();
+  const pending = usePendingOrders();
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -37,9 +39,9 @@ export default function Navbar() {
   const isActive = (href) =>
     href === "/paket" ? pathname.startsWith("/paket") : pathname === href;
 
-  const handleKeluar = () => {
-    signOut();
+  const handleKeluar = async () => {
     setUserMenuOpen(false);
+    await signOut();
     router.push("/");
   };
 
@@ -86,7 +88,7 @@ export default function Navbar() {
                 <Bell className="w-5 h-5" />
                 {isSignedIn && (
                   <span className="absolute top-1 right-1 min-w-4 px-1 h-4 rounded-full bg-gold text-[10px] font-bold text-ivory-ink flex items-center justify-center ring-2 ring-ivory">
-                    {UNREAD_NOTIFICATIONS}
+                    {UNREAD_NOTIFICATIONS + pending}
                   </span>
                 )}
               </button>
@@ -101,7 +103,7 @@ export default function Navbar() {
                     className="flex items-center gap-1 pl-1 pr-1.5 py-1 rounded-full bg-emerald-dark hover:bg-emerald-deep transition-colors cursor-pointer"
                   >
                     <span className="w-8 h-8 rounded-full bg-ivory text-emerald-dark flex items-center justify-center text-sm font-bold ring-2 ring-ivory-card shrink-0">
-                      {user.charAt(0).toUpperCase()}
+                      {user.name.charAt(0).toUpperCase()}
                     </span>
                   </button>
 
@@ -109,7 +111,10 @@ export default function Navbar() {
                     <div className="absolute right-0 top-full mt-2 w-60 bg-ivory-card rounded-xl border border-black/5 shadow-lg p-2 space-y-1">
                       <div className="px-3 py-2">
                         <p className="text-sm font-semibold text-ivory-ink truncate">
-                          {user}
+                          {user.name}
+                        </p>
+                        <p className="text-[11px] text-gray-500 truncate">
+                          {user.email}
                         </p>
                       </div>
                       <div className="h-px bg-black/5" />

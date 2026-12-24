@@ -1,14 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Bell } from "lucide-react";
 import { NOTIFICATIONS } from "@/data/dashboard";
+import { rp } from "@/data/checkout";
+import { useBookingStore } from "@/lib/bookings";
 
 export default function NotificationsPage() {
-  const [items, setItems] = useState(NOTIFICATIONS);
+  const { orders } = useBookingStore();
+  const [read, setRead] = useState(
+    () => new Set(NOTIFICATIONS.filter((n) => !n.unread).map((n) => n.id))
+  );
 
-  const readAll = () =>
-    setItems(items.map((n) => ({ ...n, unread: false })));
+  const items = useMemo(() => {
+    const dariPesanan = orders.map((o) => ({
+      id: o.code,
+      title: "Pesanan Menunggu Pembayaran",
+      body: `Booking ${o.code} untuk ${o.package_title} dibuat. Uang muka ${rp(o.detail?.dp ?? 0)} menunggu konfirmasi transfer Anda.`,
+      time: o.date,
+    }));
+    return [...dariPesanan, ...NOTIFICATIONS].map((n) => ({
+      ...n,
+      unread: !read.has(n.id),
+    }));
+  }, [orders, read]);
+
+  const readAll = () => setRead(new Set(items.map((n) => n.id)));
 
   return (
     <div className="space-y-6">

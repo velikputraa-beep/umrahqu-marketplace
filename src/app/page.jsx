@@ -54,11 +54,11 @@ const TRUST_BADGES = [
   },
 ];
 
-function SectionTitle({ title, href, cta = "Semua" }) {
+function SectionTitle({ title, href, cta = "Semua", size = "text-3xl md:text-4xl" }) {
   return (
     <div className="flex items-end justify-between mb-8">
       <div>
-        <h2 className="text-2xl sm:text-3xl font-bold text-emerald-dark tracking-tight">
+        <h2 className={`${size} font-bold text-emerald-dark tracking-tight`}>
           {title}
         </h2>
         <div className="w-12 h-1 bg-gold rounded-full mt-2" />
@@ -89,11 +89,11 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center flex flex-col items-center">
-          <p className="text-xs sm:text-sm text-white/85 mb-4">
+          <p className="text-sm font-medium text-ivory/90 mb-5">
             Marketplace Umrah, Haji, Wisata Halal
           </p>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mb-8 drop-shadow-sm">
+          <h1 className="text-[clamp(24px,4.5vw,28px)] sm:text-4xl md:text-5xl lg:text-[3.4rem] leading-[1.1] font-medium text-white tracking-tight mb-8 sm:mb-10 drop-shadow-sm">
             Cari, Bandingkan &amp; Pesan Langsung
           </h1>
 
@@ -130,7 +130,7 @@ export default function HomePage() {
       <section className="bg-ivory/60 border-y border-black/5 mt-16 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10">
-            <h2 className="text-2xl sm:text-3xl font-bold text-emerald-dark tracking-tight">
+            <h2 className="text-3xl md:text-4xl font-bold text-emerald-dark tracking-tight">
               Kenapa Pilih UmrahQu?
             </h2>
             <div className="w-12 h-1 bg-gold rounded-full mt-2 mb-3" />
@@ -161,7 +161,11 @@ export default function HomePage() {
       {/* 4. SECTION TRAVEL PARTNER (MARQUEE LOGO) */}
       <section className="mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionTitle title="Travel Partner Terpercaya" href="/travel" />
+          <SectionTitle
+            title="Travel Partner Terpercaya"
+            href="/travel"
+            size="text-2xl md:text-3xl"
+          />
         </div>
 
         <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">

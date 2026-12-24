@@ -11,10 +11,46 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BOOKINGS } from "@/data/dashboard";
+import { useBookings } from "@/lib/bookings";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 
+// Tahap persiapan, dihitung dari status pesanan supaya tidak menampilkan
+// "Perlengkapan Dikirim" untuk order yang baru saja dibuat.
+const TAHAP = [
+  {
+    icon: FileCheck,
+    label: "Booking",
+    note: { done: "Selesai", current: "Menunggu pembayaran", todo: "Menunggu" },
+  },
+  {
+    icon: PackageCheck,
+    label: "Perlengkapan",
+    note: { done: "Dikirim", current: "Disiapkan", todo: "Menunggu" },
+  },
+  {
+    icon: Clock,
+    label: "Visa & Tiket",
+    note: { done: "Terbit", current: "Diproses", todo: "Menunggu" },
+  },
+  {
+    icon: Plane,
+    label: "Berangkat",
+    note: { done: "Berangkat", current: "H-7 keberangkatan", todo: "Menunggu" },
+  },
+];
+
+const STATUS_TAHAP = {
+  Menunggu: 0,
+  Diproses: 1,
+  Dikonfirmasi: 2,
+  Selesai: 3,
+  "Menunggu Batal": 0,
+  Refund: 0,
+  Dibatalkan: -1,
+};
+
 export default function TrackingPage() {
+  const BOOKINGS = useBookings();
   const [bookingCode, setBookingCode] = useState("");
   const [city, setCity] = useState("");
   const [result, setResult] = useState(null);
@@ -27,6 +63,8 @@ export default function TrackingPage() {
     setResult(found ?? { notFound: true, code });
   };
 
+  const tahapAktif = STATUS_TAHAP[result?.status] ?? 0;
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
       <div className="text-center space-y-3">
@@ -34,7 +72,7 @@ export default function TrackingPage() {
           Lacak Pesanan Umrah
         </span>
 
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 tracking-tight">
           Tracking Pesanan Umrah
         </h1>
         <p className="text-sm text-gray-600 max-w-lg mx-auto leading-relaxed">
@@ -113,36 +151,17 @@ export default function TrackingPage() {
             </div>
 
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              {[
-                { icon: FileCheck, label: "Booking", note: "Selesai", done: true },
-                {
-                  icon: PackageCheck,
-                  label: "Perlengkapan",
-                  note: "Dikirim",
-                  done: true,
-                },
-                {
-                  icon: Clock,
-                  label: "Visa & Tiket",
-                  note: "Proses",
-                  done: false,
-                  current: true,
-                },
-                {
-                  icon: Plane,
-                  label: "Berangkat",
-                  note: "Menunggu",
-                  done: false,
-                },
-              ].map((s) => {
-                const Icon = s.icon;
+              {TAHAP.map((t, i) => {
+                const Icon = t.icon;
+                const state =
+                  i < tahapAktif ? "done" : i === tahapAktif ? "current" : "todo";
                 return (
-                  <div key={s.label} className="space-y-1.5">
+                  <div key={t.label} className="space-y-1.5">
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto ${
-                        s.done
+                        state === "done"
                           ? "bg-emerald-dark text-white"
-                          : s.current
+                          : state === "current"
                             ? "bg-gold text-stone-950"
                             : "bg-gray-200 text-gray-500"
                       }`}
@@ -150,18 +169,18 @@ export default function TrackingPage() {
                       <Icon className="w-4 h-4" />
                     </div>
                     <span className="font-semibold text-gray-900 block">
-                      {s.label}
+                      {t.label}
                     </span>
                     <span
-                      className={`text-[10px] font-medium ${
-                        s.done
+                      className={`text-[10px] font-medium block ${
+                        state === "done"
                           ? "text-emerald-dark"
-                          : s.current
+                          : state === "current"
                             ? "text-amber-700"
                             : "text-gray-400"
                       }`}
                     >
-                      {s.note}
+                      {t.note[state]}
                     </span>
                   </div>
                 );

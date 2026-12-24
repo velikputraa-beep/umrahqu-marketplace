@@ -21,8 +21,10 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ProductCard from "@/components/marketplace/ProductCard";
 import { toggleCompare, useCompare } from "@/lib/compare";
+import { useBookedSeats } from "@/lib/bookings";
 
 export default function PackageDetailClient({ paket, relatedPackages }) {
+  const seatsLeft = Math.max(0, paket.seats_left - useBookedSeats(paket.slug));
   const images =
     paket.gallery && paket.gallery.length > 0 ? paket.gallery : [paket.image];
   const [selectedImage, setSelectedImage] = useState(images[0]);
@@ -308,7 +310,7 @@ export default function PackageDetailClient({ paket, relatedPackages }) {
                         ))}
                       </div>
                       <p className="text-xs text-gray-600 leading-relaxed italic">
-                        "{rev.comment}"
+                        &ldquo;{rev.comment}&rdquo;
                       </p>
                     </div>
                   ))
@@ -334,7 +336,7 @@ export default function PackageDetailClient({ paket, relatedPackages }) {
             </h1>
 
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl sm:text-3xl font-extrabold text-emerald-dark">
+              <span className="text-2xl sm:text-3xl font-bold text-emerald-dark">
                 {paket.price}
               </span>
               <span className="text-xs text-gray-500 font-normal">/ orang</span>
@@ -354,14 +356,14 @@ export default function PackageDetailClient({ paket, relatedPackages }) {
                   Sisa Kursi
                 </span>
                 <span className="font-bold text-emerald-dark">
-                  {paket.seats_left}/{paket.seats_total}
+                  {seatsLeft}/{paket.seats_total}
                 </span>
               </div>
               <div className="w-full bg-ivory h-2 rounded-full overflow-hidden border border-black/5">
                 <div
                   className="bg-emerald-dark h-full rounded-full transition-all duration-500"
                   style={{
-                    width: `${(paket.seats_left / paket.seats_total) * 100}%`,
+                    width: `${(seatsLeft / paket.seats_total) * 100}%`,
                   }}
                 />
               </div>
