@@ -28,16 +28,25 @@ export default function LoginForm() {
     }
 
     setSubmitting(true);
-    const result = await signIn({
-      email: email.trim().toLowerCase(),
-      password,
-    });
-    if (result.error) {
-      setError(result.error);
+    setError("");
+    try {
+      const result = await signIn({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      router.push(next && next.startsWith("/") ? next : "/dashboard");
+    } catch (error) {
+      console.error("Login request failed:", error);
+      setError(
+        "Tidak dapat menghubungi layanan login. Periksa koneksi dan konfigurasi Supabase, lalu coba lagi."
+      );
+    } finally {
       setSubmitting(false);
-      return;
     }
-    router.push(next && next.startsWith("/") ? next : "/dashboard");
   };
 
   return (
